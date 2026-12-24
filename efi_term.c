@@ -120,9 +120,10 @@ static int file_open_img(EFI_FILE **out) {
 static int fs_load(void) {
     EFI_FILE *fh = NULL;
     UINTN n;
-    char buf[8];
+    char buf[9];
     if (!file_open_img(&fh)) return 0;
     n = 8;
+    buf[8] = 0;
     if (EFI_ERROR(uefi_call_wrapper(fh->Read, 3, fh, &n, buf)) || n != 8 || !s_eq(buf, FS_MAGIC)) {
         uefi_call_wrapper(fh->Close, 1, fh);
         return 0;
