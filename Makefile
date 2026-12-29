@@ -8,6 +8,8 @@ LDFLAGS = -nostdlib -znocombreloc -T /usr/lib/x86_64-linux-gnu/elf_x86_64_efi.ld
 OBJCOPY_SECS = -O pei-x86-64 -j .text -j .sdata -j .data -j .rodata -j .dynamic \
                -j .dynsym -j .rel -j .rela -j .reloc
 
+MINIOS_OBJS = efi_main.o graphics.o mouse.o keyboard.o fs.o desktop.o apps.o
+
 all: hello.efi minios.efi
 
 hello.o: hello.c
@@ -20,11 +22,11 @@ hello.efi: hello.so fixpe.py
 	objcopy $(OBJCOPY_SECS) hello.so hello.efi
 	python3 fixpe.py hello.efi
 
-minios.o: efi_term.c
-	$(CC) $(CFLAGS) -c efi_term.c -o minios.o
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
 
-minios.so: minios.o
-	ld $(LDFLAGS) minios.o -o minios.so
+minios.so: $(MINIOS_OBJS)
+	ld $(LDFLAGS) $(MINIOS_OBJS) -o minios.so
 
 minios.efi: minios.so fixpe.py
 	objcopy $(OBJCOPY_SECS) minios.so minios.efi
@@ -32,10 +34,10 @@ minios.efi: minios.so fixpe.py
 
 esp: hello.efi minios.efi
 	mkdir -p esp/EFI/BOOT
-	cp hello.efi esp/EFI/BOOT/BOOTX64.EFI
 	cp minios.efi esp/minios.efi
+	cp minios.efi esp/EFI/BOOT/BOOTX64.EFI
 
 clean:
-	rm -f hello.o hello.so hello.efi minios.o minios.so minios.efi
+	rm -f *.o *.so *.efi
 
 .PHONY: all clean esp
